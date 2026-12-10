@@ -181,11 +181,13 @@ Please read the section on [B2C disbursements](b2c.md) first.
 
 In particular:
 
-1. (Optional) Check whether the transaction is possible using a [preview endpoint](#check--preview-eps-withdrawal)
+1. Preview the withdrawal and keep the returned `lookup_receipt` for initiation. [Preview EPS withdrawal](#check-preview-eps-withdrawal)
 2. Send and sign the transfer in a single call (recommended)
 3. (Optional) Check the blockchain transaction status
 4. Receive a callback when the transaction status changes (IPN)
 5. Query the transaction on the DeltaPay side
+
+Use the same wallet-owner credential for preview and initiation. Partners send the wallet's linked API key in the `x-api-key` header. User integrations send the wallet owner's bearer token. This applies to both send routes, including the route that takes a private key. [Authentication](../getting_started/authentication.md)
 
 As with DeltaPay-to-DeltaPay disbursements, there are two possible flows:
 
@@ -206,7 +208,7 @@ The response contains a `tracking_id` corresponding to the `blockchain_transacti
 
 If you cannot send the private key, you can use the raw-transaction flow:
 
-1. Call [`POST /transaction/initiate-eps-withdrawal`](https://api.dev.deltacrypt.net/docs#/transactions/initiate_eps_withdrawal_transaction_initiate_eps_withdrawal_post) to obtain a `raw_transaction`
+1. Include the preview’s `lookup_receipt` in the request body when calling [`POST /transaction/initiate-eps-withdrawal`](https://api.dev.deltacrypt.net/docs#/transactions/initiate_eps_withdrawal_transaction_initiate_eps_withdrawal_post) to obtain a `raw_transaction`
 2. Sign it on your side
 3. Submit the signed bytes using [`POST /blockchain/signed-transaction`](https://api.dev.deltacrypt.net/docs#/blockchain/send_signed_transaction_blockchain_signed_transaction_post)
 
@@ -247,20 +249,11 @@ The `instructed_agent_id` identifies the switch participant to which the funds a
 #### Response structure
 <!-- **Response structure** -->
 
-The endpoint always returns the same top-level fields:
+A successful preview returns `transaction_possible`, `fee_info`, an opaque `lookup_receipt` string and `expires_at` in Unix seconds (UTC). Pass the string unchanged in the JSON body of either send route. The 60 seconds start when EPS verifies the recipient and apply when initiation reaches DeltaPay. Signing and settlement can finish later.
 
-* `transaction_possible`
-* `fee_info`
+Changing the caller, sender wallet, amount, recipient agent, account or scheme requires a new preview. A declined preview returns `transaction_possible.possible: false` with `error_name` and `error_arguments` and has no usable receipt.
 
-What changes is which of these contain data:
-
-* `transaction_possible.possible` is always present.
-
-  * If *true*, it includes `sender_account_id`.
-  * If *false*, it includes `error_name` and `error_arguments` describing why the transfer cannot proceed.
-* `fee_info` is populated when the fee can be calculated. It is `null` if the transaction is not possible.
-
-This allows you to determine whether to proceed and present meaningful feedback to the user before actually creating a transaction.
+During rollout, start forwarding receipts as soon as the preview returns them. Once enforcement is enabled, a missing, expired or mismatched receipt returns HTTP 422 with `detail.code` equal to `EPS_LOOKUP_RECEIPT_REQUIRED` before a transaction is created. A matching receipt can be reused within its lifetime and each send can create a payment. After a timeout with an unknown outcome, reconcile before submitting again.
 
 **Example response structure (transaction possible):**
 
@@ -274,7 +267,9 @@ This allows you to determine whether to proceed and present meaningful feedback 
   "fee_info": {
     "fee": 0.0,
     "cashback_received": null
-  }
+  },
+  "lookup_receipt": "1800000000.<opaque-tag>",
+  "expires_at": 1800000060
 }
 ```
 
@@ -325,6 +320,7 @@ This endpoint:
 The body closely mirrors [`POST /transaction/initiate-eps-withdrawal`](https://api.dev.deltacrypt.net/docs#/transactions/initiate_eps_withdrawal_transaction_initiate_eps_withdrawal_post), except it replaces the `sender_wallet_address` with the `private_key` field.
 
 * `private_key`: *string*
+* `lookup_receipt`: *string* from the successful preview
 * `amount`: *number*
 * `note`: *Optional[string]*
 * `metadata`: *Optional[string]*
