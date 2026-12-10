@@ -253,7 +253,7 @@ A successful preview returns `transaction_possible`, `fee_info`, an opaque `look
 
 Changing the caller, sender wallet, amount, recipient agent, account or scheme requires a new preview. A declined preview returns `transaction_possible.possible: false` with `error_name` and `error_arguments` and has no usable receipt.
 
-During rollout, start forwarding receipts as soon as the preview returns them. Once enforcement is enabled, a missing, expired or mismatched receipt returns HTTP 422 with `detail.code` equal to `EPS_LOOKUP_RECEIPT_REQUIRED` before a transaction is created. A matching receipt can be reused within its lifetime and each send can create a payment. After a timeout with an unknown outcome, reconcile before submitting again.
+Both send routes require a valid receipt. A missing, expired or mismatched receipt returns HTTP 422 with `detail.code` equal to `EPS_LOOKUP_RECEIPT_REQUIRED` before a transaction is created. A matching receipt can be reused within its lifetime and each send can create a payment. After a timeout with an unknown outcome, reconcile before submitting again.
 
 **Example response structure (transaction possible):**
 
