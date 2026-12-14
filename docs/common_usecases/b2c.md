@@ -4,11 +4,13 @@
 
 Disbursing funds to a customer’s (or another business’) DeltaPay account follows this process:
 
-1. (Optional) Check whether the transaction is possible using a [preview endpoint](#check--preview-transaction)
+1. (Optional) Check whether the transaction is possible using a [preview endpoint](#check-preview-transaction)
 2. Send and sign the transfer in a single call (recommended)
 3. (Optional) Check the blockchain transaction status
 4. Receive a callback when the transaction status changes (IPN)
 5. Query the transaction on the DeltaPay side
+
+For a recipient at a bank or mobile wallet on the switch, follow the [outbound EPS flow](eps.md#sending-to-switch-participants). EPS withdrawal initiation requires a successful preview and its receipt.
 
 ### Recommended flow
 
@@ -69,7 +71,7 @@ When a blockchain transaction fails, the underlying error comes directly from th
 * [`GET /blockchain/transaction-status`](https://api.dev.deltacrypt.net/docs#/blockchain/get_transaction_status_blockchain_transaction_status_get)
 * [`GET /blockchain/transaction/error-message`](https://api.dev.deltacrypt.net/docs#/blockchain/get_transaction_error_message_blockchain_transaction_error_message_get)
 
-This information is primarily useful for debugging or for communicating more detailed error context to the end user. In normal operation, the [**preview endpoints**](#check--preview-transaction) should prevent the vast majority of attempts that would result in an on-chain failure.
+This information is primarily useful for debugging or for communicating more detailed error context to the end user. In normal operation, the [**preview endpoints**](#check-preview-transaction) should prevent the vast majority of attempts that would result in an on-chain failure.
 The blockchain error endpoints are therefore mostly relevant for edge cases, such as race conditions (e.g. limits or balances changing after the preview call). For more information on how to interact with the blockchain, please refer to [this section](blockchain.md).
 
 
@@ -260,7 +262,7 @@ The `metadata` is an optional free-form string (e.g., JSON-encoded string with o
 ```json
 {
   "success": true,
-  "tracking_id": "420"
+  "tracking_id": 420
 }
 ```
 

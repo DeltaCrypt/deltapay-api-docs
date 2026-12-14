@@ -50,11 +50,11 @@ either by using the `payment_request_id` returned from the [`POST /payment-reque
 When using `metadata`, please ensure that it can reasonably be assumed to be **unique**.
 If multiple payment requests share the same metadata, the **most recent** one will be returned.
 
-- [`GET /payment-requests/from-id`](https://api.dev.deltacrypt.net/docs#/payment_request/get_payment_request_from_id_payment_request_from_id_get)
+- [`GET /payment-request/from-id`](https://api.dev.deltacrypt.net/docs#/payment_request/get_payment_request_from_id_payment_request_from_id_get)
 
-- [`GET /payment-requests/from-metadata`](https://api.dev.deltacrypt.net/docs#/payment_request/get_payment_request_from_metadata_payment_request_from_metadata_get)
+- [`GET /payment-request/from-metadata`](https://api.dev.deltacrypt.net/docs#/payment_request/get_payment_request_from_metadata_payment_request_from_metadata_get)
 
-This endpoint returns either 404 or the paymnent request.
+Both endpoints return the matching payment request or HTTP 404.
 The sender of the PR is returned as a
 
  - user, if the account is a personal account
@@ -134,30 +134,12 @@ The caller must have the `view_payment_requests` permission, either generally or
 
 ## Payment Request state
 
-<!-- TODO: Add the reversed state -->
-
-<!-- TODO: Contrast these states with the one that the associated transaction goes through and explain that there is only a transaction once the payment request has been accepted. -->
-
-A PR can be in one of the following states:
-
-- pending
-- cancelled
-- rejected
-- approved
-- succeeded
-- failed
-
-When a PR is created, it will be in the pending state, from there on the following actions trigger the respective state changes:
-
-| Action                | State Change                  |
-| --------------------- | ----------------------------- |
-| sender cancels        | pending &rarr; cancelled      |
-| recipinet rejects     | pending &rarr; rejected       |
-| recipient approves    | pending &rarr; approved       |
-| transaction succeeds  | approved &rarr; succeeded     |
-| transaction fails     | approved &rarr; failed        |
-
-<!-- Can we always go suceeded / failed?? -->
-
-No other state changes are possible; *e.g.* pending &rarr; succeeded can never occur, as it 
-
+| Status | Meaning |
+| --- | --- |
+| `pending` | The request is awaiting a response. |
+| `cancelled` | The requester cancelled the pending request. |
+| `rejected` | The recipient declined the pending request. |
+| `accepted` | The recipient accepted the request. Track the linked transaction for its outcome. |
+| `succeeded` | The linked payment succeeded. |
+| `failed` | The linked payment failed. |
+| `reversed` | The linked payment was reversed. |
