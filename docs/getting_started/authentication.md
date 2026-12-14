@@ -72,7 +72,7 @@ The API key must be passed as `x-api-key` in the API request header. Below is an
 > For endpoints that look up a particular user, include the `user_id` when the endpoint requires it. An API key identifies the integration.
 
 
-For an [EPS withdrawal](../common_usecases/eps.md#sending-to-switch-participants), authenticate preview and initiation as the same user or API key linked to the sending wallet. This also applies when DeltaPay signs using the private key in the send request. EPS returns HTTP 403 if the authenticated credential does not own the wallet.
+For an [EPS withdrawal](../common_usecases/eps.md#sending-to-switch-participants), send the same `x-api-key` header for preview and initiation. The API key must be linked to the sending wallet, including when DeltaPay signs using the private key in the send request. An API key linked to a different wallet receives HTTP 403.
 
 ## Authentication Errors
 

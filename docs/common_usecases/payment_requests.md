@@ -7,10 +7,6 @@ The recipient of the payment request (PR) receives a push notification and the P
 PRs can only be sent to individual users. When accepting the PR, the user can chose the account from which to pay.
 
 
-<!-- TODO: Explain that creating a payment request does not create a transaction, full-transaction/from-metadata will return 404 (double check) when the 
-payment request has not yet been accepted -- This can maybe be moved to the payment request status section-->
-
-
 ## Creating a payment request
 
 [`POST /payment-request/create`](https://api.dev.deltacrypt.net/docs#/payment_request/create_payment_request_payment_request_create_post)
@@ -134,12 +130,15 @@ The caller must have the `view_payment_requests` permission, either generally or
 
 ## Payment Request state
 
-| Status | Meaning |
+A new payment request starts in the `pending` state. Creating the request asks the recipient to pay. DeltaPay initiates the linked transaction when the recipient accepts.
+
+| Action | State change |
 | --- | --- |
-| `pending` | The request is awaiting a response. |
-| `cancelled` | The requester cancelled the pending request. |
-| `rejected` | The recipient declined the pending request. |
-| `accepted` | The recipient accepted the request. Track the linked transaction for its outcome. |
-| `succeeded` | The linked payment succeeded. |
-| `failed` | The linked payment failed. |
-| `reversed` | The linked payment was reversed. |
+| Requester cancels | `pending` → `cancelled` |
+| Recipient rejects | `pending` → `rejected` |
+| Recipient accepts | `pending` → `accepted` |
+| Linked transaction succeeds | `accepted` → `succeeded` |
+| Linked transaction fails | `accepted` → `failed` |
+| Linked transaction is reversed | The request changes to `reversed`. |
+
+Use `payment_request_status` to follow the request. Once the payment has been initiated, its `transaction_id` and `transaction_status` let you follow the payment itself.

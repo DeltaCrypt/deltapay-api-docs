@@ -12,7 +12,7 @@ It supports the following payment routes:
 
 Each CSV row represents one payment instruction.
 
-Submit the file to `POST /transaction/bulk-csv` as `multipart/form-data` with fields `file` and `private_key`. DeltaPay derives the signing wallet address from the key. EPS validation uses that wallet's registered user or API key. The upload endpoint takes no separate authentication header or lookup receipt. A successful upload returns HTTP 202 with `{"success": true}` and queues background processing. Use payment callbacks to reconcile individual outcomes.
+Submit the file to `POST /transaction/bulk-csv` as `multipart/form-data` with fields `file` and `private_key`. For EPS rows, use the private key for the wallet linked to your API key. DeltaPay derives the wallet address from the signing key and obtains the lookup receipt for each eligible EPS payment. The upload takes no separate authentication header or receipt. A successful upload returns HTTP 202 with `{"success": true}` and queues background processing. Use payment callbacks to reconcile individual outcomes.
 
 
 ## 2. File format
@@ -165,7 +165,14 @@ Exactly **one** of the following must be provided:
 | `eps_recipient_account_number` |    Conditionally | string | Recipient account identifier for the ACCT scheme |
 | `eps_recipient_phone_number`   |    Conditionally | string | Recipient wallet number for EWLT (e.g. `26876123456`) |
 
-Use an agent and scheme from the [outbound EPS participant table](eps.md#current-eps-participants). An account number selects `ACCT`. A phone number selects `EWLT`. Use `DELTA` for DeltaPay recipients.
+The `eps_recipient_agent_id` is the institution’s National Payment Switch participant identifier. These are the production destinations for each type of CSV row:
+
+| Recipient column | Scheme | Institutions and agent codes |
+| --- | --- | --- |
+| `eps_recipient_account_number` | ACCT | Eswatini Bank (`103001`), First National Bank (`103002`), Nedbank (`103003`), Swaziland Building Society (`203005`) |
+| `eps_recipient_phone_number` | EWLT | Nedbank (`103003`), Eswatini Mobile (`203001`), InstaCash (`203002`), MTN Fintech (`203003`), Swaziland Building Society (`203005`) |
+
+Use the [EPS participant table](eps.md#current-eps-participants) to check the account format and see example numbers. Use `DELTA` for DeltaPay recipients.
 
 The upload checks the agent, scheme and recipient format. A file contributes at most one local recipient failure across all its EPS rows. Before signing each eligible EPS row, the worker obtains a [fresh EPS preview and receipt](eps.md#check-preview-eps-withdrawal). A failed preview skips that row. EPS declines and worker rechecks do not add to the caller's failure count.
 

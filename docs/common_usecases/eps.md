@@ -16,7 +16,7 @@ The **EPS (Eswatini Payment Switch)** is the national payment infrastructure ope
 
 The EPS is accessible directly through the existing DeltaPay APIs, meaning no separate integration, licensing, or onboarding onto the switch is required.
 
-A DeltaPay account can receive payments from other switch participants and send to the supported recipient institutions and schemes listed below.
+By integrating once with DeltaPay, you gain **all-in-one access** to the national payment network. Use your DeltaPay account to **collect from switch participants and disburse to supported domestic banks and mobile wallets** through the same integration.
 
 DeltaPay abstracts the complexity of the switch, handling connectivity, settlement, and collateral requirements, so you can focus purely on your product and user experience.
 
@@ -32,21 +32,33 @@ While DeltaPay supports both account-based and wallet-based user models internal
 
 ## Current EPS Participants
 
-A switch participant can receive an outbound DeltaPay payment only on a scheme enabled for that institution. The following routes are configured for **production** by the receipt release. Keep agent codes and account identifiers as strings. The examples illustrate accepted formats. Only a successful preview verifies a recipient.
+Within the context of the switch, participating institutions are referred to as **agents**. These agents include banks, mobile money providers, and other licensed financial institutions connected to the EPS. The Central Bank of Eswatini’s *Wallet and Account Guidelines* describe how participants identify accounts and wallets.
 
-| Institution | Agent code | ACCT format and example | EWLT format and example |
-| --- | --- | --- | --- |
-| Eswatini Bank | `103001` | 11 digits starting with 770 or 774, e.g. `77012345678` | — |
-| First National Bank | `103002` | 11 digits starting with 5, 62 or 63, e.g. `51234567890` | — |
-| Nedbank | `103003` | 11 digits starting with 1199, 1299, 2000, 3000, 4000, 5000, 6000, 7000 or 8000, e.g. `11991234567` | Local number starts with 7, e.g. `26876123456` |
-| Eswatini Mobile | `203001` | — | Local number starts with 79, e.g. `26879123456` |
-| InstaCash | `203002` | — | Local number starts with 7, e.g. `26876123456` |
-| MTN Fintech | `203003` | — | Local number starts with 76 or 78, e.g. `26878123456` |
-| Swaziland Building Society | `203005` | 11 digits starting with 5, e.g. `51234567890` | Local number starts with 7, e.g. `26876123456` |
+The table lists the agents and schemes you can **send to in production**. Pass agent codes and account identifiers as strings. Match the regular expression against the whole identifier. For `EWLT`, match the eight-digit local number. The direct API also accepts that number prefixed with `268` or `+268`. The [bulk CSV format](bulk_csv.md#phone-number-format) requires international digits without a plus sign.
 
-For EWLT on the direct API, the eight-digit local number and its `268` or `+268` form identify the same wallet. The [bulk CSV format](bulk_csv.md) requires international digits without a plus sign.
+| Institution | Agent code | Scheme | Account format regex | Examples |
+| --- | --- | --- | --- | --- |
+| Eswatini Bank | `103001` | ACCT | `77[04][0-9]{8}` | `77012345678`, `77412345678` |
+| First National Bank | `103002` | ACCT | <code>5[0-9]{10}&#124;6[23][0-9]{9}</code> | `51234567890`, `62123456789`, `63123456789` |
+| Nedbank | `103003` | ACCT | <code>(1[12]99&#124;[2-8]000)[0-9]{7}</code> | `11991234567`, `12991234567`, `80001234567` |
+| Swaziland Building Society | `203005` | ACCT | `5[0-9]{10}` | `51234567890`, `50101010101` |
+| Nedbank | `103003` | EWLT | `7[0-9]{7}` | `76123456` |
+| Eswatini Mobile | `203001` | EWLT | `79[0-9]{6}` | `79123456` |
+| InstaCash | `203002` | EWLT | `7[0-9]{7}` | `79123456`, `76123456`, `78123456` |
+| MTN Fintech | `203003` | EWLT | `7[68][0-9]{6}` | `76123456`, `78123456` |
+| Swaziland Building Society | `203005` | EWLT | `7[0-9]{7}` | `79123456`, `76123456`, `78123456` |
 
-Development also configures ACCT routes for Standard Bank (`103004`), Central Bank of Eswatini (`103006`) and Letshego (`103007`) where those agents are present. Unayo (`203004`) is disabled. To pay another DeltaPay account (`203006`), use a [DeltaPay transfer](b2c.md). External institutions can still send incoming EPS payments to DeltaPay.
+Nedbank and Swaziland Building Society support both schemes under the same agent code. Choose `ACCT` for a bank account and `EWLT` for a mobile wallet.
+
+For testing in the development environment, the additional ACCT formats are listed below. Use preview to confirm that the participant and recipient are available.
+
+| Institution | Agent code | Scheme | Account format regex | Examples |
+| --- | --- | --- | --- | --- |
+| Standard Bank | `103004` | ACCT | `911[0-9]{10}` | `9111234567890`, `9110101010101` |
+| Central Bank of Eswatini | `103006` | ACCT | <code>10001620[0-9]{4}&#124;100004[0-9]{6}&#124;1008[0-9]{8}&#124;(200&#124;203&#124;204&#124;205&#124;101&#124;100&#124;748)[0-9]{9}</code> | `100016201234`, `748123456789` |
+| Letshego | `103007` | ACCT | `209[0-9]{8}` | `20912345678` |
+
+Unayo (`203004`) is unavailable for outbound EPS payments. To pay another DeltaPay account (`203006`), use a [DeltaPay transfer](b2c.md). External institutions can send incoming EPS payments to DeltaPay using the `EWLT` scheme.
 
 ## Receiving from Switch Participants
 
@@ -170,13 +182,15 @@ For reconciliation and business logic, integrators should rely on:
 
 ## Sending to Switch participants
 
-These instructions describe the **receipt-enabled API**. Confirm that your target environment returns `lookup_receipt` and `expires_at` on a successful preview before releasing a client that requires them. Check the enforcement date with DeltaPay when migrating an existing integration.
+The general flow is very similar to the [DeltaPay-to-DeltaPay disbursement flow](b2c.md). For an EPS payment, preview is required because the switch must verify the recipient before you send.
 
 1. [Preview the withdrawal](#check-preview-eps-withdrawal) and check `transaction_possible.possible`.
-2. Send the payment using either signing flow below. Include the receipt from that preview and authenticate as the same wallet owner.
-3. Track submission using the blockchain tracking ID and use the [transaction callbacks](../getting_started/callbacks.md) to follow the payment outcome.
+2. Send and sign the transfer in a single call (recommended), or sign it on your side. Both flows use the receipt from the successful preview.
+3. Optionally, check the [blockchain transaction status](blockchain.md#get-blockchain-transaction-status) using the tracking ID returned on submission.
+4. Receive a [callback (IPN)](../getting_started/callbacks.md) when the DeltaPay transaction status changes.
+5. Use the DeltaPay `transaction_id` from the IPN to query the transaction.
 
-Partners use the sending wallet's linked API key in `x-api-key`. User integrations use the wallet owner's bearer token. This applies to preview and both initiation routes, including server-side signing. [Authentication](../getting_started/authentication.md)
+Send the same `x-api-key` header on the preview and on either initiation route. Use the API key [linked to the sending wallet](../getting_started/setup.md#link-api-key), including when DeltaPay signs the transaction for you.
 
 ### Recommended flow
 
@@ -200,7 +214,11 @@ Details of signing and submitting raw transactions are described in the [blockch
 [`GET /transaction/eps-withdrawal-preview`](https://api.dev.deltacrypt.net/docs#/transactions/get_preview_eps_withdrawal_transaction_eps_withdrawal_preview_get) 
 
 
-Preview checks whether the sender can fund the withdrawal including its fee, validates the recipient agent, scheme and account format, and asks EPS to verify that recipient. A positive reply matching the original enquiry produces a receipt. A successful preview creates no payment and reserves no funds. This endpoint replaces the standalone `POST /eps/enquire` route in this release.
+This endpoint is similar to the [DeltaPay-to-DeltaPay transfer preview](b2c.md#check-preview-transaction). It tells you whether to proceed and what fee to show your customer before you create a transaction.
+
+DeltaPay checks whether the sender can fund the withdrawal and its fee, and validates the recipient’s agent, scheme and account format. It then asks the EPS whether the recipient account is active. When the switch verifies the recipient for that enquiry, DeltaPay returns a lookup receipt.
+
+A successful preview does **not guarantee settlement**. For example, the sender’s available balance or a limit at the receiving institution can change before the payment reaches it. Preview reserves no funds. Use the IPN to confirm the payment outcome.
 
 #### Request Parameters
 
@@ -216,7 +234,7 @@ The `sender_wallet_address` must be [linked](../getting_started/setup.md#link-ap
 The `instructed_agent_id` identifies the switch participant to which the funds are sent. The `creditor_account_id` is typically an account number or phone number, depending on the receiving institution. Refer to the [participant table](#current-eps-participants) for institution-specific account formats.
 
 
-For example, to preview E125.50 to a First National Bank account, send the following request with the linked wallet credential. Substitute your registered wallet address and recipient.
+For example, to preview E125.50 to a First National Bank account, send the following request with your API key. Substitute your registered wallet address and recipient.
 
 ```http
 GET /transaction/eps-withdrawal-preview?sender_wallet_address=0x1111111111111111111111111111111111111111&amount=125.50&instructed_agent_id=103002&creditor_account_id=51234567890&creditor_account_scheme=ACCT
@@ -225,13 +243,16 @@ x-api-key: <linked-api-key>
 
 #### Response structure
 
-A successful preview returns `transaction_possible`, `fee_info`, an opaque `lookup_receipt` string and `expires_at` in Unix seconds (UTC). Pass the string unchanged in the JSON body of either send route. The 60 seconds start when EPS verifies the recipient and apply when initiation reaches DeltaPay. Signing and settlement can finish later.
+Read `transaction_possible.possible` first:
 
-The receipt is bound to the authenticated user or API key, sender wallet, amount, agent, normalized account and scheme. Preview again if any of those change. A declined preview returns `transaction_possible.possible: false` with `error_name` and `error_arguments` and has no usable receipt.
+* If `true`, `transaction_possible` includes the `sender_account_id`. Use `fee_info` to show the fee and any cashback to your customer. Pass the `lookup_receipt` string unchanged in the JSON body when you initiate the withdrawal.
+* If `false`, `error_name` and `error_arguments` inside `transaction_possible` explain why the transfer cannot proceed. The fee, receipt and expiry fields (`fee_info`, `lookup_receipt`, `expires_at`) are null. You can show the reason to the customer before they try to send.
+
+The receipt is valid for **60 seconds** from recipient verification. `expires_at` is the expiry time in Unix seconds (UTC). DeltaPay checks it when initiation reaches the API. Local signing and settlement can finish later. Use the same API key, sender wallet, amount, agent, recipient account and scheme for both requests. If any change, preview the new payment details.
 
 Both send routes require a valid receipt. A missing, expired or mismatched receipt returns HTTP 422 with `detail.code` equal to `EPS_LOOKUP_RECEIPT_REQUIRED` before a transaction is created. A matching receipt can be reused within its lifetime and each send can create a payment. After a timeout with an unknown outcome, reconcile before submitting again.
 
-For a review or PIN flow, check `expires_at` immediately before sending. The DeltaPay app refreshes the same payment in the background when ten seconds or less remain (receipt age 50 seconds). If the new preview changes the fee or cashback, show the updated terms for confirmation. If the lookup is declined, stop. The same refresh is safe on the explicit `EPS_LOOKUP_RECEIPT_REQUIRED` rejection.
+If your customer reviews a payment before sending, check `expires_at` after confirmation. For example, preview again when ten seconds or less remain to allow time for the send request. If the fee or cashback changes, show the updated terms for confirmation. If the lookup is declined, stop.
 
 **Successful preview**
 
@@ -278,7 +299,7 @@ A failed recipient check can return HTTP 200 with `transaction_possible.possible
 
 Ten local recipient failures within five minutes start a ten-minute cooldown for the affected credential or sender. Unknown agents, disabled schemes, invalid account formats and DeltaPay recipients count. The tenth lookup returns its usual validation result. Further enquiries during cooldown return HTTP 429 with `Retry-After` in seconds. Wait that long before requesting another preview. EPS declines, including closed or blocked accounts, do not count.
 
-A missing credential returns HTTP 401. A valid credential that does not own the sending wallet returns HTTP 403. If the recipient directory or lookup controls are unavailable, HTTP 503 indicates the service is temporarily unavailable.
+A missing API key returns HTTP 401. An API key that is not linked to the sending wallet returns HTTP 403. HTTP 503 means the lookup service is temporarily unavailable.
 
 ### Send and Sign Transaction (Recommended Flow)
 
@@ -286,7 +307,15 @@ For most server-side integrations, you should use:
 
 [`POST /transaction/eps-withdrawal`](https://api.dev.deltacrypt.net/docs#/transactions/eps_withdrawal_transaction_eps_withdrawal_post)
 
-This call verifies the receipt before creating a transaction, then signs and submits the blockchain transaction. EPS processing continues asynchronously. The response acknowledges submission.
+In a single call, DeltaPay:
+
+1. Checks the payment details, verifies the receipt and confirms that the API key is linked to the signing wallet.
+2. Creates the DeltaPay transaction.
+3. Constructs the underlying raw blockchain transaction.
+4. Signs it using the private key you provide.
+5. Submits the signed transaction for blockchain processing and returns a **tracking ID** so you can follow it.
+
+EPS processing continues asynchronously. A successful HTTP response acknowledges submission. Use the [transaction callback](../getting_started/callbacks.md) to find out whether the payment settled.
 
 **Request body**
 
@@ -299,9 +328,9 @@ This call verifies the receipt before creating a transaction, then signs and sub
 * `creditor_account_id`: *string*
 * `creditor_account_scheme`: *string (`EWLT` or `ACCT`)*
 
-Use the key for the wallet address sent at preview. `metadata` can carry your own reconciliation reference.
+The `private_key` must correspond to the [linked wallet address](../getting_started/setup.md#link-api-key) you sent at preview. The optional `metadata` is a free-form string, for example a JSON-encoded order reference you can use for reconciliation.
 
-For the E125.50 preview above, substitute the actual receipt and signing key. Use the same credential header as on the preview.
+To send the E125.50 payment from the [First National Bank preview example](#check-preview-eps-withdrawal), use the same `x-api-key` header. Substitute the returned receipt and your signing key in the request body:
 
 ```json
 {
@@ -326,12 +355,6 @@ For local signing, send the same payload to `POST /transaction/initiate-eps-with
 ```
 
 Pass `tracking_id` as the `transaction_id` query parameter to [Get Blockchain Transaction Status](blockchain.md#get-blockchain-transaction-status). The blockchain tracking ID and the DeltaPay transaction ID in the IPN identify different records.
-
-### Scheduled EPS sweeps
-
-For an EPS-only business account sweep, configure `destination_type` as `external` and supply `eps_agent_id`, `eps_account_number` and `eps_account_scheme` on `POST /account-sweep/create` or when changing the destination with `POST /account-sweep/update`. Use `EWLT` for wallets. The scheme defaults to `ACCT`. Omit the bank fallback fields for an EPS-only sweep.
-
-Once the configured minimum balance is met, the sweep sets aside the retained balance and splits the remaining budget into instalments of up to E10,000 each payable to the recipient. Each instalment's debit includes its fee. DeltaPay obtains a fresh preview for each payment immediately before initiation and waits for EPS settlement before sending the next instalment. Changing or pausing the destination stops the remaining unsent instalments. Previously submitted payments retain their own transaction records. [Account sweep API](https://api.dev.deltacrypt.net/docs#/account-sweep)
 
 ### Example Payload (Outgoing)
 
