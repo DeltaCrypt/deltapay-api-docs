@@ -16,7 +16,7 @@ This form of authentication is designed for individual users. The generated toke
 
 
 ### Login Endpoint
-The `POST /login` endpoint expects `x-www-form-url-encoded` data. This is an exception, as all other POST endpoints expect JSON-encoded data.
+The `POST /login` endpoint expects `application/x-www-form-urlencoded` data. Most other POST endpoints use JSON. The [bulk CSV upload](../common_usecases/bulk_csv.md) uses `multipart/form-data`.
 
 #### Request Parameters
 
@@ -69,8 +69,10 @@ The API key must be passed as `x-api-key` in the API request header. Below is an
       -H 'accept: application/json' \
       -H 'x-api-key: KGD7Wf.....'
 
-> **Note**: In contrast to the `access_token` usage, the `user_id` must be provided in the request as it cannot be determined from the API key.
+> For endpoints that look up a particular user, include the `user_id` when the endpoint requires it. An API key identifies the integration.
 
+
+For an [EPS withdrawal](../common_usecases/eps.md#sending-to-switch-participants), send the same `x-api-key` header for preview and initiation. The API key must be linked to the sending wallet, including when DeltaPay signs using the private key in the send request. An API key linked to a different wallet receives HTTP 403.
 
 ## Authentication Errors
 

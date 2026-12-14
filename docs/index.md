@@ -39,10 +39,13 @@ Unless otherwise specified:
 - **POST** requests expect JSON-encoded data.
 - **GET** and **DELETE** requests expect URL-encoded data.
 
-All endpoints will return a status code **200 (OK)** if no exceptions occur. Other relevant response codes include:
+A successful synchronous request usually returns **200 (OK)**. The [bulk payment upload](common_usecases/bulk_csv.md) returns **202 (Accepted)** when it queues a file. Individual payments are processed afterwards.
 
 - **404 - Not Found:** The requested resource (_e.g._, a user) does not exist.
-- **401 - Unauthorized:** See [Authentication Errors](#authentication).
+- **401 - Unauthorized:** See [Authentication Errors](getting_started/authentication.md#authentication-errors).
+- **403 - Forbidden:** An EPS credential must own the sending wallet.
+- **422 - Unprocessable Entity:** An EPS send with a missing, expired or mismatched lookup receipt needs a fresh preview.
+- **429 - Too Many Requests:** An EPS lookup cooldown is active. Wait for the number of seconds in `Retry-After` before the next enquiry.
 - **500 - Internal Server Error:** Please contact DeltaPay.
 
 All endpoints return JSON-encoded data. If no data is returned, the response will be a generic success object:

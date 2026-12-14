@@ -7,10 +7,6 @@ The recipient of the payment request (PR) receives a push notification and the P
 PRs can only be sent to individual users. When accepting the PR, the user can chose the account from which to pay.
 
 
-<!-- TODO: Explain that creating a payment request does not create a transaction, full-transaction/from-metadata will return 404 (double check) when the 
-payment request has not yet been accepted -- This can maybe be moved to the payment request status section-->
-
-
 ## Creating a payment request
 
 [`POST /payment-request/create`](https://api.dev.deltacrypt.net/docs#/payment_request/create_payment_request_payment_request_create_post)
@@ -50,11 +46,11 @@ either by using the `payment_request_id` returned from the [`POST /payment-reque
 When using `metadata`, please ensure that it can reasonably be assumed to be **unique**.
 If multiple payment requests share the same metadata, the **most recent** one will be returned.
 
-- [`GET /payment-requests/from-id`](https://api.dev.deltacrypt.net/docs#/payment_request/get_payment_request_from_id_payment_request_from_id_get)
+- [`GET /payment-request/from-id`](https://api.dev.deltacrypt.net/docs#/payment_request/get_payment_request_from_id_payment_request_from_id_get)
 
-- [`GET /payment-requests/from-metadata`](https://api.dev.deltacrypt.net/docs#/payment_request/get_payment_request_from_metadata_payment_request_from_metadata_get)
+- [`GET /payment-request/from-metadata`](https://api.dev.deltacrypt.net/docs#/payment_request/get_payment_request_from_metadata_payment_request_from_metadata_get)
 
-This endpoint returns either 404 or the paymnent request.
+Both endpoints return the matching payment request or HTTP 404.
 The sender of the PR is returned as a
 
  - user, if the account is a personal account
@@ -134,30 +130,25 @@ The caller must have the `view_payment_requests` permission, either generally or
 
 ## Payment Request state
 
-<!-- TODO: Add the reversed state -->
-
-<!-- TODO: Contrast these states with the one that the associated transaction goes through and explain that there is only a transaction once the payment request has been accepted. -->
-
 A PR can be in one of the following states:
 
 - pending
 - cancelled
 - rejected
-- approved
+- accepted
 - succeeded
 - failed
+- reversed
 
-When a PR is created, it will be in the pending state, from there on the following actions trigger the respective state changes:
+A new payment request starts in the `pending` state. Creating the request asks the recipient to pay. DeltaPay initiates the linked transaction when the recipient accepts.
 
-| Action                | State Change                  |
-| --------------------- | ----------------------------- |
-| sender cancels        | pending &rarr; cancelled      |
-| recipinet rejects     | pending &rarr; rejected       |
-| recipient approves    | pending &rarr; approved       |
-| transaction succeeds  | approved &rarr; succeeded     |
-| transaction fails     | approved &rarr; failed        |
+| Action | State change |
+| --- | --- |
+| Requester cancels | `pending` → `cancelled` |
+| Recipient rejects | `pending` → `rejected` |
+| Recipient accepts | `pending` → `accepted` |
+| Linked transaction succeeds | `accepted` → `succeeded` |
+| Linked transaction fails | `accepted` → `failed` |
+| Linked transaction is reversed | The request changes to `reversed`. |
 
-<!-- Can we always go suceeded / failed?? -->
-
-No other state changes are possible; *e.g.* pending &rarr; succeeded can never occur, as it 
-
+Use `payment_request_status` to follow the request. Once the payment has been initiated, its `transaction_id` and `transaction_status` let you follow the payment itself.

@@ -1,8 +1,6 @@
 
 # Eswatini Payment Switch (EPS)
 
-<!-- TODO: Add section on switch specific limits, once we know them -->
-
 The **EPS (Eswatini Payment Switch)** is the national payment infrastructure operated under the oversight of the Central Bank of Eswatini. It connects banks, mobile money providers, and other financial institutions into a single interoperable network.
 
 ### Why it matters
@@ -36,25 +34,31 @@ While DeltaPay supports both account-based and wallet-based user models internal
 
 The following table is based on the *Wallet and Account Guidelines* published by the Central Bank of Eswatini.
 
-Within the context of the switch, participating institutions are referred to as **agents**. These agents include banks, mobile money providers, and other licensed financial institutions connected to the EPS.
+Within the context of the switch, participating institutions are referred to as **agents**. The table lists the agents and schemes you can **send to in production**. Pass agent codes and account identifiers as strings. Match the regular expression against the whole identifier. For `EWLT`, match the eight-digit local number. The direct API also accepts that number prefixed with `268` or `+268`. The [bulk CSV format](bulk_csv.md#phone-number-format) requires international digits without a plus sign.
 
+| Institution | Agent code | Scheme | Account format regex | Examples |
+| --- | --- | --- | --- | --- |
+| Eswatini Bank | `103001` | ACCT | `77[04][0-9]{8}` | `77012345678`, `77412345678` |
+| First National Bank | `103002` | ACCT | <code>5[0-9]{10}&#124;6[23][0-9]{9}</code> | `51234567890`, `62123456789`, `63123456789` |
+| Nedbank | `103003` | ACCT | <code>(1[12]99&#124;[2-8]000)[0-9]{7}</code> | `11991234567`, `12991234567`, `80001234567` |
+| Swaziland Building Society | `203005` | ACCT | `5[0-9]{10}` | `51234567890`, `50101010101` |
+| Nedbank | `103003` | EWLT | `7[0-9]{7}` | `76123456` |
+| Eswatini Mobile | `203001` | EWLT | `79[0-9]{6}` | `79123456` |
+| InstaCash | `203002` | EWLT | `7[0-9]{7}` | `79123456`, `76123456`, `78123456` |
+| MTN Fintech | `203003` | EWLT | `7[68][0-9]{6}` | `76123456`, `78123456` |
+| Swaziland Building Society | `203005` | EWLT | `7[0-9]{7}` | `79123456`, `76123456`, `78123456` |
 
-| Institution                     | Code   | Scheme | Account Format Regex                  | Examples                                      |
-|--------------------------------|--------|--------|----------------------------------------|-----------------------------------------------|
-| Eswatini Bank                  | 103001 | ACCT   | 77[04]\d{8}                            | 77012345678, 77412345678                      |
-| First National Bank            | 103002 | ACCT   | 5\d{10} \| 6[23]\d{9}                  | 51234567890, 62123456789, 63123456789         |
-| Nedbank                        | 103003 | ACCT   | (1[12]99\|[2-8]000)\d{7}               | 1299123456, 119912345677, 80001234567         |
-| Standard Bank                  | 103004 | ACCT   | 911\d{10}                              | 9111234567890, 9110101010101                  |
-| Swaziland Building Society     | 203005 | ACCT   | 5\d{10}                                | 51234567890, 50101010101                      |
-| Central Bank of Eswatini       | 103006 | ACCT   | unknown                                |                                               |
-| Eswatini Mobile                | 203001 | EWLT   | ^79\d{6}$                              | 79123456                                      |
-| Instacash                      | 203002 | EWLT   | ^7\d{7}$                               | 79123456, 76123456, 78123456                  |
-| MTN Fintech                    | 203003 | EWLT   | 7[68]\d{6}                             | 76123456, 78123456                            |
-| Standard Bank (Unayo)          | 203004 | ACCT   | ^455\d{10}$                            | 4551234567890, 4550101010101                  |
-| Swaziland Building Society     | 203005 | EWLT   | ^7\d{7}$                               | 79123456, 76123456, 78123456                  |
-| DeltaPay                       | 203006 | EWLT   | ^(?:7\d{7}\|\d{1,7})$                  | 79123456, 76123456, 78123456, 8789            |
+Nedbank and Swaziland Building Society support both schemes under the same agent code. Choose `ACCT` for a bank account and `EWLT` for a mobile wallet.
 
->**Note**: Some institutions (*e.g.* SBS) support both ACCT and EWLT schemes under the same agent ID.
+For testing in the development environment, the additional ACCT formats are listed below. Use preview to confirm that the participant and recipient are available.
+
+| Institution | Agent code | Scheme | Account format regex | Examples |
+| --- | --- | --- | --- | --- |
+| Standard Bank | `103004` | ACCT | `911[0-9]{10}` | `9111234567890`, `9110101010101` |
+| Central Bank of Eswatini | `103006` | ACCT | <code>10001620[0-9]{4}&#124;100004[0-9]{6}&#124;1008[0-9]{8}&#124;(200&#124;203&#124;204&#124;205&#124;101&#124;100&#124;748)[0-9]{9}</code> | `100016201234`, `748123456789` |
+| Letshego | `103007` | ACCT | `209[0-9]{8}` | `20912345678` |
+
+Unayo (`203004`) is unavailable for outbound EPS payments. To pay another DeltaPay account (`203006`), use a [DeltaPay transfer](b2c.md). External institutions can send incoming EPS payments to DeltaPay using the `EWLT` scheme.
 
 ## Receiving from Switch Participants
 
@@ -99,7 +103,7 @@ As with DeltaPay-to-DeltaPay transactions, incoming transactions and their statu
     "eps_debtor_account_id": "77012345678",
     "eps_debtor_name": null,
     "eps_debtor_account_scheme": "ACCT",
-    "eps_instructing_agent_id": "103002",
+    "eps_instructing_agent_id": "103001",
     "eps_instructing_agent_name": "Eswatini Bank",
     "eps_creditor_account_id": "58",
     "eps_creditor_name": null,
@@ -146,10 +150,12 @@ For EPS transactions received by DeltaPay:
 - `eps_creditor_account_id` corresponds to the **DeltaPay account ID or phone number** that received the funds.
 - The following fields are always set as:
     ```json
-    "eps_creditor_name": null,
-    "eps_creditor_account_scheme": "EWLT",
-    "eps_instructed_agent_id": "203006",
-    "eps_instructed_agent_name": "DeltaPay"
+    {
+      "eps_creditor_name": null,
+      "eps_creditor_account_scheme": "EWLT",
+      "eps_instructed_agent_id": "203006",
+      "eps_instructed_agent_name": "DeltaPay"
+    }
     ```
 - The `transaction_type` will always be `eps_mint`
 
@@ -170,45 +176,35 @@ For reconciliation and business logic, integrators should rely on:
 - `transaction_status`
 - `eps_debtor_account_id` (sender)
 - `amount`
-- `timestamp`
+- `initialisation_time` and `settled_time`
 - `note` (payment reference, if provided)
 
 
 ## Sending to Switch participants
 
-The general flow is very similar to the DeltaPay-to-DeltaPay disbursement flow.
-Please read the section on [B2C disbursements](b2c.md) first.
+The general flow is very similar to the [DeltaPay-to-DeltaPay disbursement flow](b2c.md). For an EPS payment, preview is required because the switch must verify the recipient before you send.
 
-In particular:
+1. [Preview the withdrawal](#check-preview-eps-withdrawal) and check `transaction_possible.possible`.
+2. Send and sign the transfer in a single call (recommended), or sign it on your side. Both flows use the receipt from the successful preview.
+3. Optionally, check the [blockchain transaction status](blockchain.md#get-blockchain-transaction-status) using the tracking ID returned on submission.
+4. Receive a [callback (IPN)](../getting_started/callbacks.md) when the DeltaPay transaction status changes.
+5. Use the DeltaPay `transaction_id` from the IPN to query the transaction.
 
-1. (Optional) Check whether the transaction is possible using a [preview endpoint](#check--preview-eps-withdrawal)
-2. Send and sign the transfer in a single call (recommended)
-3. (Optional) Check the blockchain transaction status
-4. Receive a callback when the transaction status changes (IPN)
-5. Query the transaction on the DeltaPay side
-
-As with DeltaPay-to-DeltaPay disbursements, there are two possible flows:
+Send the same `x-api-key` header on the preview and on either initiation route. Use the API key [linked to the sending wallet](../getting_started/setup.md#link-api-key), including when DeltaPay signs the transaction for you.
 
 ### Recommended flow
 
 Use [`POST /transaction/eps-withdrawal`](https://api.dev.deltacrypt.net/docs#/transactions/eps_withdrawal_transaction_eps_withdrawal_post).
 
-<!-- This endpoint: -->
-
-<!-- * creates the DeltaPay transaction
-* builds the underlying blockchain transaction
-* signs it using the private key you provide
-* submits it to the blockchain -->
-
-The response contains a `tracking_id` corresponding to the `blockchain_transaction_id` of the transaction that was just created.
+Send the recipient, amount, `lookup_receipt` and the sending wallet's `private_key` in the same JSON request. DeltaPay derives the sender address from the key and returns a numeric `tracking_id` for the submitted blockchain transaction. [Example request and response](#send-and-sign-transaction-recommended-flow)
 
 ### Manual / raw-transaction flow (advanced)
 
 If you cannot send the private key, you can use the raw-transaction flow:
 
-1. Call [`POST /transaction/initiate-eps-withdrawal`](https://api.dev.deltacrypt.net/docs#/transactions/initiate_eps_withdrawal_transaction_initiate_eps_withdrawal_post) to obtain a `raw_transaction`
+1. Include the preview’s `lookup_receipt` in the request body when calling [`POST /transaction/initiate-eps-withdrawal`](https://api.dev.deltacrypt.net/docs#/transactions/initiate_eps_withdrawal_transaction_initiate_eps_withdrawal_post) to obtain `transaction_id`, `raw_transaction` and `topic`
 2. Sign it on your side
-3. Submit the signed bytes using [`POST /blockchain/signed-transaction`](https://api.dev.deltacrypt.net/docs#/blockchain/send_signed_transaction_blockchain_signed_transaction_post)
+3. Submit the signed bytes and the returned `topic` using [`POST /blockchain/signed-transaction`](https://api.dev.deltacrypt.net/docs#/blockchain/send_signed_transaction_blockchain_signed_transaction_post)
 
 This is only needed when your key-management requirements prevent you from using the recommended flow.
 Details of signing and submitting raw transactions are described in the [blockchain section](blockchain.md).
@@ -218,21 +214,16 @@ Details of signing and submitting raw transactions are described in the [blockch
 [`GET /transaction/eps-withdrawal-preview`](https://api.dev.deltacrypt.net/docs#/transactions/get_preview_eps_withdrawal_transaction_eps_withdrawal_preview_get) 
 
 
-This endpoint is similar to [`GET /transaction/transfer-preview`](https://api.dev.deltacrypt.net/docs#/transactions/get_preview_transaction_transaction_transfer_preview_get), which is used to determine whether a DeltaPay-to-DeltaPay transfer will be possible.
+This endpoint is similar to the [DeltaPay-to-DeltaPay transfer preview](b2c.md#check-preview-transaction). It tells you whether to proceed and what fee to show your customer before you create a transaction.
 
-It returns the information needed to decide whether an EPS withdrawal should be initiated, without creating a transaction.
+DeltaPay checks whether the sender can fund the withdrawal and its fee, and validates the recipient’s agent, scheme and account format. It then asks the EPS whether the recipient account is active. When the switch verifies the recipient for that enquiry, DeltaPay returns a lookup receipt.
 
-In addition to the checks performed on the DeltaPay side, this endpoint also uses the EPS to check whether the recipient account on the switch is active.
-
-This does **not** guarantee that the transaction will succeed. The preview only checks whether the target account is active on the EPS; it does not validate other constraints such as transaction or account limits. The same race conditions that apply to standard transfer previews also apply here.
-
-<!-- Note that this is **not a guarantee** that the transaction will be successful. It only checks whether an account on the EPS is active, but no other constraints such as limits that may be acceeded by the transaction. The same race conditions apply as with standard transfer previews. -->
-
+This does **not** guarantee that the transaction will succeed. The EPS enquiry only checks whether the target account is active. It does not validate the receiving institution’s transaction or account limits. The same race conditions that apply to standard transfer previews also apply here. For example, preview reserves no funds, so the sender’s available balance can change before the payment is submitted. Use the IPN to confirm the payment outcome.
 
 #### Request Parameters
 
 * `sender_wallet_address`: *string*
-* `amount`: *number*
+* `amount`: a positive SZL amount with up to 16 digits in total and at most two decimal places (for example, `125.50`). It must retain its cent value at the payment interface.
 * `instructed_agent_id`: *string*
 * `creditor_account_id`: *string*
 * `creditor_account_scheme`: *string (`EWLT` or `ACCT`)*
@@ -243,42 +234,45 @@ The `sender_wallet_address` must be [linked](../getting_started/setup.md#link-ap
 The `instructed_agent_id` identifies the switch participant to which the funds are sent. The `creditor_account_id` is typically an account number or phone number, depending on the receiving institution. Refer to the [participant table](#current-eps-participants) for institution-specific account formats.
 
 
-<!-- TODO: maybe just make this bold -->
+For example, to preview E125.50 to a First National Bank account, send the following request with your API key. Substitute your registered wallet address and recipient.
+
+```http
+GET /transaction/eps-withdrawal-preview?sender_wallet_address=0x1111111111111111111111111111111111111111&amount=125.50&instructed_agent_id=103002&creditor_account_id=51234567890&creditor_account_scheme=ACCT
+x-api-key: <linked-api-key>
+```
+
 #### Response structure
-<!-- **Response structure** -->
 
-The endpoint always returns the same top-level fields:
+Read `transaction_possible.possible` first:
 
-* `transaction_possible`
-* `fee_info`
+* If `true`, `transaction_possible` includes the `sender_account_id`. Use `fee_info` to show the fee and any cashback to your customer. Pass the `lookup_receipt` string unchanged in the JSON body when you initiate the withdrawal.
+* If `false`, `error_name` and `error_arguments` inside `transaction_possible` explain why the transfer cannot proceed. The fee, receipt and expiry fields (`fee_info`, `lookup_receipt`, `expires_at`) are null. You can show the reason to the customer before they try to send.
 
-What changes is which of these contain data:
+The receipt is valid for **60 seconds** from recipient verification. `expires_at` is the expiry time in Unix seconds (UTC). DeltaPay checks it when initiation reaches the API. Local signing and settlement can finish later. Use the same API key, sender wallet, amount, agent, recipient account and scheme for both requests. If any change, preview the new payment details.
 
-* `transaction_possible.possible` is always present.
+Both send routes require a valid receipt. A missing, expired or mismatched receipt returns HTTP 422 with `detail.code` equal to `EPS_LOOKUP_RECEIPT_REQUIRED` before a transaction is created. A matching receipt can be reused within its lifetime and each send can create a payment. After a timeout with an unknown outcome, reconcile before submitting again.
 
-  * If *true*, it includes `sender_account_id`.
-  * If *false*, it includes `error_name` and `error_arguments` describing why the transfer cannot proceed.
-* `fee_info` is populated when the fee can be calculated. It is `null` if the transaction is not possible.
+If your customer reviews a payment before sending, check `expires_at` after confirmation. For example, preview again when ten seconds or less remain to allow time for the send request. If the fee or cashback changes, show the updated terms for confirmation. If the lookup is declined, stop.
 
-This allows you to determine whether to proceed and present meaningful feedback to the user before actually creating a transaction.
-
-**Example response structure (transaction possible):**
+**Successful preview**
 
 ```json
 {
   "transaction_possible": {
     "possible": true,
     "sender_account_id": 26,
-    "fee": 0.0
+    "fee": 10.0
   },
   "fee_info": {
-    "fee": 0.0,
+    "fee": 10.0,
     "cashback_received": null
-  }
+  },
+  "lookup_receipt": "1800000000.<opaque-tag>",
+  "expires_at": 1800000060
 }
 ```
 
-**Example response structure (transaction not possible):**
+**Example EPS decline**
 
 ```json
 {
@@ -287,15 +281,25 @@ This allows you to determine whether to proceed and present meaningful feedback 
     "error_name": "EPS_CREDITOR_ACCOUNT_VALIDATION_FAILED",
     "error_arguments": [
       "AC03",
-      "AC03:WALLET_ACCOUNT_NUMBER_NOT_FOUND",
+      "Creditor account number invalid or missing.",
       "203005",
-      "26812345678",
+      "26876123456",
       "EWLT"
     ]
   },
-  "fee_info": null
+  "fee_info": null,
+  "lookup_receipt": null,
+  "expires_at": null
 }
 ```
+
+#### Failed lookups and cooldowns
+
+A failed recipient check can return HTTP 200 with `transaction_possible.possible` set to `false`. A local rejection includes the validation reason. For a recognised switch decline such as `AC03`, the first two entries in `error_arguments` are the EPS reason code and DeltaPay’s standard description for that code.
+
+Ten local recipient failures within five minutes start a ten-minute cooldown for the affected credential or sender. Unknown agents, disabled schemes, invalid account formats and DeltaPay recipients count. The tenth lookup returns its usual validation result. Further enquiries during cooldown return HTTP 429 with `Retry-After` in seconds. Wait that long before requesting another preview. EPS declines, including closed or blocked accounts, do not count.
+
+A missing API key returns HTTP 401. An API key that is not linked to the sending wallet returns HTTP 403. HTTP 503 means the lookup service is temporarily unavailable.
 
 ### Send and Sign Transaction (Recommended Flow)
 
@@ -303,28 +307,20 @@ For most server-side integrations, you should use:
 
 [`POST /transaction/eps-withdrawal`](https://api.dev.deltacrypt.net/docs#/transactions/eps_withdrawal_transaction_eps_withdrawal_post)
 
-This endpoint:
+In a single call, DeltaPay:
 
-1. Validates the request and applies basic checks
-2. Creates the DeltaPay transaction
-3. Constructs the underlying raw blockchain transaction
-4. Signs it using the provided private key
-5. Submits it to the blockchain
-6. Submits the corresponding request to the EPS
-7. Returns a **tracking ID**  that can be used to correlate callbacks and queries
+1. Checks the payment details, verifies the receipt and confirms that the API key is linked to the signing wallet.
+2. Creates the DeltaPay transaction.
+3. Constructs the underlying raw blockchain transaction.
+4. Signs it using the private key you provide.
+5. Submits the signed transaction for blockchain processing and returns a **tracking ID** so you can follow it.
 
-<!-- TODO: be consistant with formatting -->
-<!-- ### Request Parameters -->
-**Request Parameters**
+EPS processing continues asynchronously. A successful HTTP response acknowledges submission. Use the [transaction callback](../getting_started/callbacks.md) to find out whether the payment settled.
 
-<!-- TODO: Update once we fixed phone_number, username, account_id thing -->
-<!-- TODO: most likely to be added:
-* `recipient_till_id`: *Optional[int]*
-* `recipient_account_id`: *Optional[int]* (or business)
-* `recipient_username`: *Optional[string]* -->
-The body closely mirrors [`POST /transaction/initiate-eps-withdrawal`](https://api.dev.deltacrypt.net/docs#/transactions/initiate_eps_withdrawal_transaction_initiate_eps_withdrawal_post), except it replaces the `sender_wallet_address` with the `private_key` field.
+**Request body**
 
 * `private_key`: *string*
+* `lookup_receipt`: *string* from the successful preview
 * `amount`: *number*
 * `note`: *Optional[string]*
 * `metadata`: *Optional[string]*
@@ -332,25 +328,33 @@ The body closely mirrors [`POST /transaction/initiate-eps-withdrawal`](https://a
 * `creditor_account_id`: *string*
 * `creditor_account_scheme`: *string (`EWLT` or `ACCT`)*
 
-As for similar endpoints:
+The `private_key` must correspond to the [linked wallet address](../getting_started/setup.md#link-api-key) you sent at preview. The optional `metadata` is a free-form string, for example a JSON-encoded order reference you can use for reconciliation.
 
-* The `private_key` must be [linked](../getting_started/setup.md#link-api-key) to an account.
-* The `metadata` is an optional free-form string (e.g., JSON-encoded string with order info).
+To send the E125.50 payment from the [First National Bank preview example](#check-preview-eps-withdrawal), use the same `x-api-key` header. Substitute the returned receipt and your signing key in the request body:
 
-<!-- ### Example Response -->
-**Example Response**
+```json
+{
+  "private_key": "<sender-wallet-private-key>",
+  "amount": 125.50,
+  "instructed_agent_id": "103002",
+  "creditor_account_id": "51234567890",
+  "creditor_account_scheme": "ACCT",
+  "lookup_receipt": "<lookup_receipt from preview>"
+}
+```
+
+For local signing, send the same payload to `POST /transaction/initiate-eps-withdrawal` with `sender_wallet_address` in place of `private_key`.
+
+**Example response**
 
 ```json
 {
   "success": true,
-  "tracking_id": "420"
+  "tracking_id": 420
 }
 ```
 
-The `tracking_id` corresponding to the `blockchain_transaction_id` of the transaction that was just created and can be used to poll its status, see [Get Blockchain Transaction Status](blockchain.md#get-blockchain-transaction-status).
-
-
->**Note**: The manual flow follows the same principles as other raw transaction flows described in the blockchain section.
+Pass `tracking_id` as the `transaction_id` query parameter to [Get Blockchain Transaction Status](blockchain.md#get-blockchain-transaction-status). The blockchain tracking ID and the DeltaPay transaction ID in the IPN identify different records.
 
 ### Example Payload (Outgoing)
 
@@ -392,7 +396,7 @@ The `tracking_id` corresponding to the `blockchain_transaction_id` of the transa
     "eps_creditor_account_id": "51234567890",
     "eps_creditor_name": null,
     "eps_creditor_account_scheme": "ACCT",
-    "eps_instructed_agent_id": "1003002",
+    "eps_instructed_agent_id": "103002",
     "eps_instructed_agent_name": "First National Bank",
     "promotion_data": null,
     "signature": "E4hLq13GRblPnJ............."

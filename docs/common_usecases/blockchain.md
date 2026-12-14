@@ -10,7 +10,9 @@ The process for interacting with the blockchain is consistent across all transac
 In some cases, the endpoint returning the raw transaction also performs additional setup (for example, [`/transaction/initiate-deposit`](https://api.dev.deltacrypt.net/docs#/transactions/initiate_deposit_transaction_initiate_deposit_post) both creates the database entry and prepares the blockchain transaction).
 
 For frequently used operations, shortcut endpoints are provided.
-These endpoints handle signing internally if the private key is supplied, reducing the process to a **single HTTP request** (e.g. [`POST /transaction/send-transfer`](https://api.dev.deltacrypt.net/docs#/transactions/send_transfer_transaction_send_transfer_post)).
+These endpoints handle signing internally if the private key is supplied, combining signing and submission in a **single HTTP request** (e.g. [`POST /transaction/send-transfer`](https://api.dev.deltacrypt.net/docs#/transactions/send_transfer_transaction_send_transfer_post)).
+
+For an [EPS withdrawal](eps.md#sending-to-switch-participants), preview is a separate required request before either signing flow. Supply the receipt at initiation. Once you have the raw transaction, sign and submit it using the returned topic even if the receipt has since expired.
 
 > **Note:** When using endpoints that accept a private key directly, security relies on standard **TLS encryption**. The private keys sent in this way are **never stored** on DeltaPay servers.
 
@@ -160,7 +162,7 @@ You can query the blockchain transaction status directly, or rely on the IPN cal
 
 **Request Parameters**
 
-* `transaction_id`: *string* — The blockchain transaction id
+* `transaction_id`: *integer* — The `tracking_id` returned on blockchain submission
 
 **Example Response**
 
