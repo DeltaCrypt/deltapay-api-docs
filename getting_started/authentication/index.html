@@ -61,7 +61,20 @@
 
     
     
-  </head>
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Authentication - DeltaPay API Documentation" />
+<meta property="og:description" content="Official Documentation for the DeltaPay API." />
+<meta property="og:image" content="https://deltapay.co.sz/assets/images/social/getting_started/authentication.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://deltapay.co.sz/getting_started/authentication/" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="Authentication - DeltaPay API Documentation" />
+<meta property="twitter:description" content="Official Documentation for the DeltaPay API." />
+<meta property="twitter:image" content="https://deltapay.co.sz/assets/images/social/getting_started/authentication.png" />
+</head>
   
   
     
@@ -1096,7 +1109,7 @@
 <h2 id="oauth-20-token">OAuth 2.0 Token<a class="headerlink" href="#oauth-20-token" title="Permanent link">&para;</a></h2>
 <p>This form of authentication is designed for individual users. The generated token contains the <code>user_id</code> and can be used to determine the caller without the need to explicitly provide the <code>user_id</code>.</p>
 <h3 id="login-endpoint">Login Endpoint<a class="headerlink" href="#login-endpoint" title="Permanent link">&para;</a></h3>
-<p>The <code>POST /login</code> endpoint expects <code>x-www-form-url-encoded</code> data. This is an exception, as all other POST endpoints expect JSON-encoded data.</p>
+<p>The <code>POST /login</code> endpoint expects <code>application/x-www-form-urlencoded</code> data. Most other POST endpoints use JSON. The <a href="../../common_usecases/bulk_csv/">bulk CSV upload</a> uses <code>multipart/form-data</code>.</p>
 <h4 id="request-parameters">Request Parameters<a class="headerlink" href="#request-parameters" title="Permanent link">&para;</a></h4>
 <ul>
 <li><code>username</code>: <code>string</code></li>
@@ -1140,8 +1153,9 @@
   -H &#39;x-api-key: KGD7Wf.....&#39;
 </code></pre></div>
 <blockquote>
-<p><strong>Note</strong>: In contrast to the <code>access_token</code> usage, the <code>user_id</code> must be provided in the request as it cannot be determined from the API key.</p>
+<p>For endpoints that look up a particular user, include the <code>user_id</code> when the endpoint requires it. An API key identifies the integration.</p>
 </blockquote>
+<p>For an <a href="../../common_usecases/eps/#sending-to-switch-participants">EPS withdrawal</a>, send the same <code>x-api-key</code> header for preview and initiation. The API key must be linked to the sending wallet, including when DeltaPay signs using the private key in the send request. An API key linked to a different wallet receives HTTP 403.</p>
 <h2 id="authentication-errors">Authentication Errors<a class="headerlink" href="#authentication-errors" title="Permanent link">&para;</a></h2>
 <p>Errors that occur in connection with authentication result in the response code <strong>401 (Unauthorized)</strong>.</p>
 <p>The error response will provide details on the type of exception, <em>e.g.</em></p>

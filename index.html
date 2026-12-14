@@ -59,7 +59,20 @@
 
     
     
-  </head>
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="DeltaPay API Documentation" />
+<meta property="og:description" content="Official Documentation for the DeltaPay API." />
+<meta property="og:image" content="https://deltapay.co.sz/assets/images/social/index.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://deltapay.co.sz/" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="DeltaPay API Documentation" />
+<meta property="twitter:description" content="Official Documentation for the DeltaPay API." />
+<meta property="twitter:image" content="https://deltapay.co.sz/assets/images/social/index.png" />
+</head>
   
   
     
@@ -1054,10 +1067,13 @@ We highly recommend testing on the development environment first before connecti
 <li><strong>POST</strong> requests expect JSON-encoded data.</li>
 <li><strong>GET</strong> and <strong>DELETE</strong> requests expect URL-encoded data.</li>
 </ul>
-<p>All endpoints will return a status code <strong>200 (OK)</strong> if no exceptions occur. Other relevant response codes include:</p>
+<p>A successful synchronous request usually returns <strong>200 (OK)</strong>. The <a href="common_usecases/bulk_csv/">bulk payment upload</a> returns <strong>202 (Accepted)</strong> when it queues a file. Individual payments are processed afterwards.</p>
 <ul>
 <li><strong>404 - Not Found:</strong> The requested resource (<em>e.g.</em>, a user) does not exist.</li>
-<li><strong>401 - Unauthorized:</strong> See <a href="#authentication">Authentication Errors</a>.</li>
+<li><strong>401 - Unauthorized:</strong> See <a href="getting_started/authentication/#authentication-errors">Authentication Errors</a>.</li>
+<li><strong>403 - Forbidden:</strong> An EPS credential must own the sending wallet.</li>
+<li><strong>422 - Unprocessable Entity:</strong> An EPS send with a missing, expired or mismatched lookup receipt needs a fresh preview.</li>
+<li><strong>429 - Too Many Requests:</strong> An EPS lookup cooldown is active. Wait for the number of seconds in <code>Retry-After</code> before the next enquiry.</li>
 <li><strong>500 - Internal Server Error:</strong> Please contact DeltaPay.</li>
 </ul>
 <p>All endpoints return JSON-encoded data. If no data is returned, the response will be a generic success object:</p>

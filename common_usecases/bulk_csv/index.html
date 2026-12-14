@@ -61,7 +61,20 @@
 
     
     
-  </head>
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Bulk CSV Upload - DeltaPay API Documentation" />
+<meta property="og:description" content="Official Documentation for the DeltaPay API." />
+<meta property="og:image" content="https://deltapay.co.sz/assets/images/social/common_usecases/bulk_csv.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://deltapay.co.sz/common_usecases/bulk_csv/" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="Bulk CSV Upload - DeltaPay API Documentation" />
+<meta property="twitter:description" content="Official Documentation for the DeltaPay API." />
+<meta property="twitter:image" content="https://deltapay.co.sz/assets/images/social/common_usecases/bulk_csv.png" />
+</head>
   
   
     
@@ -928,28 +941,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#banks" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Banks
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#mobile-wallet-providers" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Mobile Wallet Providers
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#44-bank-recipient-columns" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1268,28 +1259,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#banks" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Banks
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#mobile-wallet-providers" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Mobile Wallet Providers
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#44-bank-recipient-columns" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1378,16 +1347,18 @@
 <p>It supports the following payment routes:</p>
 <ul>
 <li><strong>DELTA</strong>: DeltaPay to DeltaPay payments</li>
-<li><strong>EPS</strong>: EPS fast payments (below <strong>E50,000</strong>)</li>
+<li><strong>EPS</strong>: EPS fast payments up to and including <strong>E50,000</strong> per row</li>
 <li><strong>BANK</strong>: bank transfer payments, typically for payments above <strong>E50,000</strong></li>
 </ul>
-<p>Each CSV row represents exactly one payment instruction.</p>
+<p>Each CSV row represents one payment instruction.</p>
+<p>Submit the file to <code>POST /transaction/bulk-csv</code> as <code>multipart/form-data</code> with fields <code>file</code> and <code>private_key</code>. For EPS rows, use the private key for the wallet linked to your API key. DeltaPay derives the wallet address from the signing key and obtains the lookup receipt for each eligible EPS payment. The upload takes no separate authentication header or receipt. A successful upload returns HTTP 202 with <code>{"success": true}</code> and queues background processing. Use payment callbacks to reconcile individual outcomes.</p>
 <h2 id="2-file-format">2. File format<a class="headerlink" href="#2-file-format" title="Permanent link">&para;</a></h2>
 <ul>
 <li>File type: <strong>CSV</strong></li>
 <li>Encoding: <strong>UTF-8</strong></li>
 <li>Delimiter: <strong>comma (, )</strong></li>
-<li>First row: <strong>header row required</strong></li>
+<li>Size limits: 5 MiB and 10,000 payment rows per upload</li>
+<li>First row: <strong>header row required</strong>, including <code>payment_method</code> and <code>amount</code></li>
 <li>One payment instruction per row</li>
 <li>Empty values should be left blank</li>
 <li>Do not include formulas or multiple values in one cell</li>
@@ -1395,7 +1366,7 @@
 <h3 id="general-rules">General rules<a class="headerlink" href="#general-rules" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Column names must match the specification exactly</li>
-<li>Amounts must use a decimal point, for example <code>1500.00</code> (Maximum of two decimal points)</li>
+<li>Amounts may be whole SZL or have up to two decimal places. Use a period as the decimal separator, for example <code>1500.00</code>.</li>
 <li>No currency column is included; all amounts are assumed to be <strong>SZL / E</strong></li>
 <li>Values are <strong>case-sensitive</strong> and must match exactly</li>
 <li>No abbreviations or alternative spellings are allowed</li>
@@ -1416,11 +1387,12 @@
 <ul>
 <li>Invalid CSV format → entire file rejected</li>
 <li>Missing required headers → entire file rejected</li>
+<li>An upload that requires EPS validation during an active lookup cooldown returns HTTP 429 with <code>Retry-After</code> before any rows are queued, including DELTA and BANK rows in the same file.</li>
 </ul>
 <h4 id="row-level-validation">Row-level validation<a class="headerlink" href="#row-level-validation" title="Permanent link">&para;</a></h4>
 <ul>
 <li>Invalid rows are rejected individually</li>
-<li>Valid rows are still processed (partial success allowed)</li>
+<li>The worker processes eligible rows independently. If a submission outcome is uncertain, it can stop before sending the remaining rows. Reconcile before resubmitting.</li>
 <li>Only fields relevant to the selected <code>payment_method</code> may be populated</li>
 <li>Any unrelated field being non-empty must result in validation failure</li>
 </ul>
@@ -1476,20 +1448,18 @@
 <td><code>client_reference</code></td>
 <td style="text-align: right;">No but strongly recommended</td>
 <td>string</td>
-<td>Free-form external reference or JSON system for reconciliation and idempotency</td>
+<td>External reference stored in transaction metadata for reconciliation</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Note: ** The <code>client_reference</code> should be globally </strong>unique<em><em> accross all transactions past, current, and future (</em>e.g.</em> 64 character uuid)</p>
-</blockquote>
+<p>Use a unique <code>client_reference</code> for each payment. Submitting the same reference or file again can create duplicate payments.</p>
 <h4 id="amount-validation">Amount validation<a class="headerlink" href="#amount-validation" title="Permanent link">&para;</a></h4>
 <ul>
 <li>Must be greater than <code>0</code></li>
 <li>Maximum of 2 decimal places</li>
 <li>Must not exceed system or regulatory limits<ul>
 <li>For <code>EPS</code>, must be <code>&lt;= 50,000</code></li>
-<li>For <code>BANK</code>, must be <code>&gt; 50,000</code> (if you want strict routing separation)</li>
+<li><code>BANK</code> also accepts positive amounts at or below E50,000.</li>
 </ul>
 </li>
 </ul>
@@ -1586,40 +1556,45 @@ The following values are allowed for bulk upload:</p>
 <td><code>eps_recipient_account_number</code></td>
 <td style="text-align: right;">Conditionally</td>
 <td>string</td>
-<td>Recipient bank account or wallet account number</td>
+<td>Recipient account identifier for the ACCT scheme</td>
 </tr>
 <tr>
 <td><code>eps_recipient_phone_number</code></td>
 <td style="text-align: right;">Conditionally</td>
 <td>string</td>
-<td>Recipient mobile number</td>
+<td>Recipient wallet number for EWLT (e.g. <code>26876123456</code>)</td>
 </tr>
 </tbody>
 </table>
-<p><strong>For EPS rows:</strong></p>
-<blockquote>
-<p><strong>Note:</strong> The amount must be <strong>less than or equal to E50,000</strong>, subject to DeltaPay and EPS validation rules</p>
-</blockquote>
-<p>The <code>eps_recipient_agent_id</code> must be a valid <strong>National Payment Switch participant identifier</strong> as defined by the Central Bank of Eswatini.</p>
-<p>According to the <em>National Payment Switch Participant Identification document (v1.5)</em> , the following identifiers are supported:</p>
-<h3 id="banks">Banks<a class="headerlink" href="#banks" title="Permanent link">&para;</a></h3>
-<ul>
-<li><code>103001</code> — Eswatini Bank</li>
-<li><code>103002</code> — First National Bank</li>
-<li><code>103003</code> — Nedbank</li>
-<li><code>103004</code> — Standard Bank</li>
-<li><code>103005</code> — Swaziland Building Society</li>
-<li><code>103006</code> — Central Bank of Eswatini</li>
-</ul>
-<h3 id="mobile-wallet-providers">Mobile Wallet Providers<a class="headerlink" href="#mobile-wallet-providers" title="Permanent link">&para;</a></h3>
-<ul>
-<li><code>203001</code> — Eswatini Mobile</li>
-<li><code>203002</code> — InstaCash</li>
-<li><code>203003</code> — MTN</li>
-<li><code>203004</code> — Standard Bank (Unayo)</li>
-<li><code>203005</code> — Swaziland Building Society</li>
-<li><code>203006</code> — DeltaPay</li>
-</ul>
+<p>The <code>eps_recipient_agent_id</code> is the institution’s National Payment Switch participant identifier. These are the production destinations for each type of CSV row:</p>
+<table>
+<thead>
+<tr>
+<th>Recipient column</th>
+<th>Scheme</th>
+<th>Institutions and agent codes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>eps_recipient_account_number</code></td>
+<td>ACCT</td>
+<td>Eswatini Bank (<code>103001</code>), First National Bank (<code>103002</code>), Nedbank (<code>103003</code>), Swaziland Building Society (<code>203005</code>)</td>
+</tr>
+<tr>
+<td><code>eps_recipient_phone_number</code></td>
+<td>EWLT</td>
+<td>Nedbank (<code>103003</code>), Eswatini Mobile (<code>203001</code>), InstaCash (<code>203002</code>), MTN Fintech (<code>203003</code>), Swaziland Building Society (<code>203005</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Use the <a href="../eps/#current-eps-participants">EPS participant table</a> to check the account format and see example numbers. Use <code>DELTA</code> for DeltaPay recipients.</p>
+<p>The upload checks the agent, scheme and recipient format. A file contributes at most one local recipient failure across all its EPS rows. Before signing each eligible EPS row, the worker obtains a <a href="../eps/#check-preview-eps-withdrawal">fresh EPS preview and receipt</a>. A failed preview skips that row. EPS declines and worker rechecks do not add to the caller's failure count.</p>
+<p>For example, these two instructions use different schemes. Replace the illustrative recipient details before uploading.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>payment_method,amount,eps_recipient_agent_id,eps_recipient_account_number,eps_recipient_phone_number
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>EPS,125.50,103002,51234567890,
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>EPS,25.00,203003,,26876123456
+</code></pre></div>
 <h3 id="44-bank-recipient-columns">4.4 BANK recipient columns<a class="headerlink" href="#44-bank-recipient-columns" title="Permanent link">&para;</a></h3>
 <p>These columns are used only when <code>payment_method = BANK</code>.</p>
 <table>
@@ -1667,7 +1642,7 @@ The following values are allowed for bulk upload:</p>
 </ul>
 <h2 id="5-header-definition">5. Header definition<a class="headerlink" href="#5-header-definition" title="Permanent link">&para;</a></h2>
 <p>The recommended full CSV header is:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>payment_method,amount,note,client_reference,transaction_type,delta_recipient_account_id,delta_recipient_username,delta_recipient_phone_number,eps_recipient_agent_id,eps_recipient_account_number,eps_recipient_phone_number,bank_recipient_account_holder,bank_recipient_account_number,bank_recipient_bank_code,bank_recipient_branch_code
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>payment_method,amount,note,client_reference,transaction_type,delta_recipient_account_id,delta_recipient_username,delta_recipient_phone_number,eps_recipient_agent_id,eps_recipient_account_number,eps_recipient_phone_number,bank_recipient_account_holder,bank_recipient_account_number,bank_recipient_bank_code,bank_recipient_branch_code
 </code></pre></div>
 <h3 id="51-delta-row">5.1 DELTA row<a class="headerlink" href="#51-delta-row" title="Permanent link">&para;</a></h3>
 <p>Must populate:</p>

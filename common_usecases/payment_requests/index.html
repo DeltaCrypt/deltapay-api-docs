@@ -61,7 +61,20 @@
 
     
     
-  </head>
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Payment Requests - DeltaPay API Documentation" />
+<meta property="og:description" content="Official Documentation for the DeltaPay API." />
+<meta property="og:image" content="https://deltapay.co.sz/assets/images/social/common_usecases/payment_requests.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://deltapay.co.sz/common_usecases/payment_requests/" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="Payment Requests - DeltaPay API Documentation" />
+<meta property="twitter:description" content="Official Documentation for the DeltaPay API." />
+<meta property="twitter:image" content="https://deltapay.co.sz/assets/images/social/common_usecases/payment_requests.png" />
+</head>
   
   
     
@@ -1054,9 +1067,6 @@
 <p>The Payment Request API allows for the creation and management of requests for payments.</p>
 <p>The recipient of the payment request (PR) receives a push notification and the PR is displayed on their home screen until either accepted or rejected. </p>
 <p>PRs can only be sent to individual users. When accepting the PR, the user can chose the account from which to pay.</p>
-<!-- TODO: Explain that creating a payment request does not create a transaction, full-transaction/from-metadata will return 404 (double check) when the 
-payment request has not yet been accepted -- This can maybe be moved to the payment request status section-->
-
 <h2 id="creating-a-payment-request">Creating a payment request<a class="headerlink" href="#creating-a-payment-request" title="Permanent link">&para;</a></h2>
 <p><a href="https://api.dev.deltacrypt.net/docs#/payment_request/create_payment_request_payment_request_create_post"><code>POST /payment-request/create</code></a></p>
 <p><strong>Description:</strong>
@@ -1087,13 +1097,13 @@ either by using the <code>payment_request_id</code> returned from the <a href="h
 If multiple payment requests share the same metadata, the <strong>most recent</strong> one will be returned.</p>
 <ul>
 <li>
-<p><a href="https://api.dev.deltacrypt.net/docs#/payment_request/get_payment_request_from_id_payment_request_from_id_get"><code>GET /payment-requests/from-id</code></a></p>
+<p><a href="https://api.dev.deltacrypt.net/docs#/payment_request/get_payment_request_from_id_payment_request_from_id_get"><code>GET /payment-request/from-id</code></a></p>
 </li>
 <li>
-<p><a href="https://api.dev.deltacrypt.net/docs#/payment_request/get_payment_request_from_metadata_payment_request_from_metadata_get"><code>GET /payment-requests/from-metadata</code></a></p>
+<p><a href="https://api.dev.deltacrypt.net/docs#/payment_request/get_payment_request_from_metadata_payment_request_from_metadata_get"><code>GET /payment-request/from-metadata</code></a></p>
 </li>
 </ul>
-<p>This endpoint returns either 404 or the paymnent request.
+<p>Both endpoints return the matching payment request or HTTP 404.
 The sender of the PR is returned as a</p>
 <ul>
 <li>user, if the account is a personal account</li>
@@ -1147,53 +1157,52 @@ The sender of the PR is returned as a</p>
 <p><strong>Required Permissions</strong></p>
 <p>The caller must have the <code>view_payment_requests</code> permission, either generally or specifically for the legal entity. </p>
 <h2 id="payment-request-state">Payment Request state<a class="headerlink" href="#payment-request-state" title="Permanent link">&para;</a></h2>
-<!-- TODO: Add the reversed state -->
-
-<!-- TODO: Contrast these states with the one that the associated transaction goes through and explain that there is only a transaction once the payment request has been accepted. -->
-
 <p>A PR can be in one of the following states:</p>
 <ul>
 <li>pending</li>
 <li>cancelled</li>
 <li>rejected</li>
-<li>approved</li>
+<li>accepted</li>
 <li>succeeded</li>
 <li>failed</li>
+<li>reversed</li>
 </ul>
-<p>When a PR is created, it will be in the pending state, from there on the following actions trigger the respective state changes:</p>
+<p>A new payment request starts in the <code>pending</code> state. Creating the request asks the recipient to pay. DeltaPay initiates the linked transaction when the recipient accepts.</p>
 <table>
 <thead>
 <tr>
 <th>Action</th>
-<th>State Change</th>
+<th>State change</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>sender cancels</td>
-<td>pending &rarr; cancelled</td>
+<td>Requester cancels</td>
+<td><code>pending</code> → <code>cancelled</code></td>
 </tr>
 <tr>
-<td>recipinet rejects</td>
-<td>pending &rarr; rejected</td>
+<td>Recipient rejects</td>
+<td><code>pending</code> → <code>rejected</code></td>
 </tr>
 <tr>
-<td>recipient approves</td>
-<td>pending &rarr; approved</td>
+<td>Recipient accepts</td>
+<td><code>pending</code> → <code>accepted</code></td>
 </tr>
 <tr>
-<td>transaction succeeds</td>
-<td>approved &rarr; succeeded</td>
+<td>Linked transaction succeeds</td>
+<td><code>accepted</code> → <code>succeeded</code></td>
 </tr>
 <tr>
-<td>transaction fails</td>
-<td>approved &rarr; failed</td>
+<td>Linked transaction fails</td>
+<td><code>accepted</code> → <code>failed</code></td>
+</tr>
+<tr>
+<td>Linked transaction is reversed</td>
+<td>The request changes to <code>reversed</code>.</td>
 </tr>
 </tbody>
 </table>
-<!-- Can we always go suceeded / failed?? -->
-
-<p>No other state changes are possible; <em>e.g.</em> pending &rarr; succeeded can never occur, as it </p>
+<p>Use <code>payment_request_status</code> to follow the request. Once the payment has been initiated, its <code>transaction_id</code> and <code>transaction_status</code> let you follow the payment itself.</p>
 
 
 

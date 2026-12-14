@@ -61,7 +61,20 @@
 
     
     
-  </head>
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Blockchain Interactions - DeltaPay API Documentation" />
+<meta property="og:description" content="Official Documentation for the DeltaPay API." />
+<meta property="og:image" content="https://deltapay.co.sz/assets/images/social/common_usecases/blockchain.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://deltapay.co.sz/common_usecases/blockchain/" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="Blockchain Interactions - DeltaPay API Documentation" />
+<meta property="twitter:description" content="Official Documentation for the DeltaPay API." />
+<meta property="twitter:image" content="https://deltapay.co.sz/assets/images/social/common_usecases/blockchain.png" />
+</head>
   
   
     
@@ -1194,7 +1207,8 @@
 </ol>
 <p>In some cases, the endpoint returning the raw transaction also performs additional setup (for example, <a href="https://api.dev.deltacrypt.net/docs#/transactions/initiate_deposit_transaction_initiate_deposit_post"><code>/transaction/initiate-deposit</code></a> both creates the database entry and prepares the blockchain transaction).</p>
 <p>For frequently used operations, shortcut endpoints are provided.
-These endpoints handle signing internally if the private key is supplied, reducing the process to a <strong>single HTTP request</strong> (e.g. <a href="https://api.dev.deltacrypt.net/docs#/transactions/send_transfer_transaction_send_transfer_post"><code>POST /transaction/send-transfer</code></a>).</p>
+These endpoints handle signing internally if the private key is supplied, combining signing and submission in a <strong>single HTTP request</strong> (e.g. <a href="https://api.dev.deltacrypt.net/docs#/transactions/send_transfer_transaction_send_transfer_post"><code>POST /transaction/send-transfer</code></a>).</p>
+<p>For an <a href="../eps/#sending-to-switch-participants">EPS withdrawal</a>, preview is a separate required request before either signing flow. Supply the receipt at initiation. Once you have the raw transaction, sign and submit it using the returned topic even if the receipt has since expired.</p>
 <blockquote>
 <p><strong>Note:</strong> When using endpoints that accept a private key directly, security relies on standard <strong>TLS encryption</strong>. The private keys sent in this way are <strong>never stored</strong> on DeltaPay servers.</p>
 </blockquote>
@@ -1305,7 +1319,7 @@ The full runnable examples (including API setup, error handling, and polling) ar
 <p><a href="https://api.dev.deltacrypt.net/docs#/blockchain/get_transaction_status_blockchain_transaction_status_get"><code>GET /blockchain/transaction-status</code></a></p>
 <p><strong>Request Parameters</strong></p>
 <ul>
-<li><code>transaction_id</code>: <em>string</em> — The blockchain transaction id</li>
+<li><code>transaction_id</code>: <em>integer</em> — The <code>tracking_id</code> returned on blockchain submission</li>
 </ul>
 <p><strong>Example Response</strong></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>

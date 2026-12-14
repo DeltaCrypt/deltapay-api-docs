@@ -61,7 +61,20 @@
 
     
     
-  </head>
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Disbursements (B2C) - DeltaPay API Documentation" />
+<meta property="og:description" content="Official Documentation for the DeltaPay API." />
+<meta property="og:image" content="https://deltapay.co.sz/assets/images/social/common_usecases/b2c.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://deltapay.co.sz/common_usecases/b2c/" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="Disbursements (B2C) - DeltaPay API Documentation" />
+<meta property="twitter:description" content="Official Documentation for the DeltaPay API." />
+<meta property="twitter:image" content="https://deltapay.co.sz/assets/images/social/common_usecases/b2c.png" />
+</head>
   
   
     
@@ -1210,12 +1223,13 @@
 <h2 id="scenario">Scenario<a class="headerlink" href="#scenario" title="Permanent link">&para;</a></h2>
 <p>Disbursing funds to a customer’s (or another business’) DeltaPay account follows this process:</p>
 <ol>
-<li>(Optional) Check whether the transaction is possible using a <a href="#check--preview-transaction">preview endpoint</a></li>
+<li>(Optional) Check whether the transaction is possible using a <a href="#check-preview-transaction">preview endpoint</a></li>
 <li>Send and sign the transfer in a single call (recommended)</li>
 <li>(Optional) Check the blockchain transaction status</li>
 <li>Receive a callback when the transaction status changes (IPN)</li>
 <li>Query the transaction on the DeltaPay side</li>
 </ol>
+<p>For a recipient at a bank or mobile wallet on the switch, follow the <a href="../eps/#sending-to-switch-participants">outbound EPS flow</a>. EPS withdrawal initiation requires a successful preview and its receipt.</p>
 <h3 id="recommended-flow">Recommended flow<a class="headerlink" href="#recommended-flow" title="Permanent link">&para;</a></h3>
 <p>Use <a href="https://api.dev.deltacrypt.net/docs#/transactions/send_transfer_transaction_send_transfer_post"><code>POST /transaction/send-transfer</code></a>.
 This endpoint:</p>
@@ -1263,7 +1277,7 @@ Details of signing and submitting raw transactions are described in the <a href=
 <li><a href="https://api.dev.deltacrypt.net/docs#/blockchain/get_transaction_status_blockchain_transaction_status_get"><code>GET /blockchain/transaction-status</code></a></li>
 <li><a href="https://api.dev.deltacrypt.net/docs#/blockchain/get_transaction_error_message_blockchain_transaction_error_message_get"><code>GET /blockchain/transaction/error-message</code></a></li>
 </ul>
-<p>This information is primarily useful for debugging or for communicating more detailed error context to the end user. In normal operation, the <a href="#check--preview-transaction"><strong>preview endpoints</strong></a> should prevent the vast majority of attempts that would result in an on-chain failure.
+<p>This information is primarily useful for debugging or for communicating more detailed error context to the end user. In normal operation, the <a href="#check-preview-transaction"><strong>preview endpoints</strong></a> should prevent the vast majority of attempts that would result in an on-chain failure.
 The blockchain error endpoints are therefore mostly relevant for edge cases, such as race conditions (e.g. limits or balances changing after the preview call). For more information on how to interact with the blockchain, please refer to <a href="../blockchain/">this section</a>.</p>
 <h2 id="check-preview-transaction">Check / Preview Transaction<a class="headerlink" href="#check-preview-transaction" title="Permanent link">&para;</a></h2>
 <p>Before sending money, it is advisable to preview whether the transaction is likely to succeed. This avoids unnecessary polling and simplifies error handling.</p>
@@ -1426,7 +1440,7 @@ The blockchain error endpoints are therefore mostly relevant for edge cases, suc
 <h4 id="example-response">Example Response<a class="headerlink" href="#example-response" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;success&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">&quot;tracking_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;420&quot;</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">&quot;tracking_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">420</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">}</span>
 </code></pre></div>
 <p>The <code>tracking_id</code> corresponding to the <code>blockchain_transaction_id</code> of the transaction that was just created and can be used to poll its status, see <a href="../blockchain/#get-blockchain-transaction-status">Get Blockchain Transaction Status</a>.</p>
