@@ -130,6 +130,16 @@ The caller must have the `view_payment_requests` permission, either generally or
 
 ## Payment Request state
 
+A PR can be in one of the following states:
+
+- pending
+- cancelled
+- rejected
+- accepted
+- succeeded
+- failed
+- reversed
+
 A new payment request starts in the `pending` state. Creating the request asks the recipient to pay. DeltaPay initiates the linked transaction when the recipient accepts.
 
 | Action | State change |

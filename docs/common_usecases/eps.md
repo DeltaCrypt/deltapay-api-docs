@@ -16,7 +16,7 @@ The **EPS (Eswatini Payment Switch)** is the national payment infrastructure ope
 
 The EPS is accessible directly through the existing DeltaPay APIs, meaning no separate integration, licensing, or onboarding onto the switch is required.
 
-By integrating once with DeltaPay, you gain **all-in-one access** to the national payment network. Use your DeltaPay account to **collect from switch participants and disburse to supported domestic banks and mobile wallets** through the same integration.
+By integrating once with DeltaPay, you gain **all-in-one access** to the national payment network, allowing you to use your DeltaPay account to **collect from and disburse to any domestic institution** (banks, mobile money providers, and other licensed participants on the switch).
 
 DeltaPay abstracts the complexity of the switch, handling connectivity, settlement, and collateral requirements, so you can focus purely on your product and user experience.
 
@@ -32,9 +32,9 @@ While DeltaPay supports both account-based and wallet-based user models internal
 
 ## Current EPS Participants
 
-Within the context of the switch, participating institutions are referred to as **agents**. These agents include banks, mobile money providers, and other licensed financial institutions connected to the EPS. The Central Bank of Eswatini’s *Wallet and Account Guidelines* describe how participants identify accounts and wallets.
+The following table is based on the *Wallet and Account Guidelines* published by the Central Bank of Eswatini.
 
-The table lists the agents and schemes you can **send to in production**. Pass agent codes and account identifiers as strings. Match the regular expression against the whole identifier. For `EWLT`, match the eight-digit local number. The direct API also accepts that number prefixed with `268` or `+268`. The [bulk CSV format](bulk_csv.md#phone-number-format) requires international digits without a plus sign.
+Within the context of the switch, participating institutions are referred to as **agents**. The table lists the agents and schemes you can **send to in production**. Pass agent codes and account identifiers as strings. Match the regular expression against the whole identifier. For `EWLT`, match the eight-digit local number. The direct API also accepts that number prefixed with `268` or `+268`. The [bulk CSV format](bulk_csv.md#phone-number-format) requires international digits without a plus sign.
 
 | Institution | Agent code | Scheme | Account format regex | Examples |
 | --- | --- | --- | --- | --- |
@@ -218,7 +218,7 @@ This endpoint is similar to the [DeltaPay-to-DeltaPay transfer preview](b2c.md#c
 
 DeltaPay checks whether the sender can fund the withdrawal and its fee, and validates the recipient’s agent, scheme and account format. It then asks the EPS whether the recipient account is active. When the switch verifies the recipient for that enquiry, DeltaPay returns a lookup receipt.
 
-A successful preview does **not guarantee settlement**. For example, the sender’s available balance or a limit at the receiving institution can change before the payment reaches it. Preview reserves no funds. Use the IPN to confirm the payment outcome.
+This does **not** guarantee that the transaction will succeed. The EPS enquiry only checks whether the target account is active. It does not validate the receiving institution’s transaction or account limits. The same race conditions that apply to standard transfer previews also apply here. For example, preview reserves no funds, so the sender’s available balance can change before the payment is submitted. Use the IPN to confirm the payment outcome.
 
 #### Request Parameters
 
@@ -295,7 +295,7 @@ If your customer reviews a payment before sending, check `expires_at` after conf
 
 #### Failed lookups and cooldowns
 
-A failed recipient check can return HTTP 200 with `transaction_possible.possible` set to `false`. A local rejection includes the validation reason. A switch decline can also include its EPS code and description in `error_arguments`.
+A failed recipient check can return HTTP 200 with `transaction_possible.possible` set to `false`. A local rejection includes the validation reason. For a recognised switch decline such as `AC03`, the first two entries in `error_arguments` are the EPS reason code and DeltaPay’s standard description for that code.
 
 Ten local recipient failures within five minutes start a ten-minute cooldown for the affected credential or sender. Unknown agents, disabled schemes, invalid account formats and DeltaPay recipients count. The tenth lookup returns its usual validation result. Further enquiries during cooldown return HTTP 429 with `Retry-After` in seconds. Wait that long before requesting another preview. EPS declines, including closed or blocked accounts, do not count.
 
